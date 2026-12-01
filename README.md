@@ -62,6 +62,14 @@ VITE_API_URL=https://api.hopepathway.co.uk/api
 
 Netlify should use the repository root as its base directory, `npm run build` as the build command, and `dist` as the publish directory.
 
+## Monthly supervision
+
+From an administrator's staff profile, choose **Generate supervision**, select the month and confirm. The current month in the UK is selected initially. An existing session for that staff member and month is reused with its saved responses and status intact.
+
+Staff can then open **My supervision → Start supervision** (or **Continue supervision**), answer the supervision questions and choose **Complete supervision**. Completed sessions open as read-only records. The staff list includes pagination and a refresh action so newly generated sessions can be found.
+
+Deploy the matching Laravel backend update before using generation and completion. No database migration or new dependency is required. See the backend's `docs/monthly-supervision.md` for API and console instructions.
+
 ## Completed supervision archive
 
 For sessions attached to a current staff profile, open **Staff records → View staff profile → Supervision history → View answers**. Each row shows its saved-answer count; **Show all sessions** reveals the full history. The answers open in a read-only dialog, including duplicate saved versions and any missing-question warnings. A scheduled date or active status alone does not prove that responses exist.

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { Archive, ArrowLeft, Award, CalendarClock, Download, Eye, FileCheck2, FileText, GraduationCap, Mail, MapPin, Phone, ShieldCheck, Trash2, UserRound } from '@lucide/vue'
+import { Archive, ArrowLeft, Award, CalendarClock, CalendarPlus, CheckCircle2, Download, Eye, FileCheck2, FileText, GraduationCap, Mail, MapPin, Phone, ShieldCheck, Trash2, UserRound } from '@lucide/vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '../services/api'
 import { useAuthStore } from '../stores/auth'
@@ -11,6 +11,7 @@ import EmptyState from '../components/ui/EmptyState.vue'
 import StatusBadge from '../components/ui/StatusBadge.vue'
 import ConfirmDeleteModal from '../components/ui/ConfirmDeleteModal.vue'
 import SupervisionAnswersDialog from '../components/supervision/SupervisionAnswersDialog.vue'
+import GenerateSupervisionDialog from '../components/supervision/GenerateSupervisionDialog.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -21,6 +22,8 @@ const error = ref('')
 const deleteOpen = ref(false)
 const deleting = ref(false)
 const selectedSupervision = ref(null)
+const generateSupervisionOpen = ref(false)
+const supervisionSuccess = ref('')
 const showAllSupervisions = ref(false)
 const supervisionHistory = computed(() => staff.value?.supervision_schedule || [])
 const visibleSupervisions = computed(() => showAllSupervisions.value ? supervisionHistory.value : supervisionHistory.value.slice(0, 6))
@@ -72,14 +75,21 @@ async function removeStaff() {
   }
 }
 
+async function supervisionGenerated(result) {
+  generateSupervisionOpen.value = false
+  supervisionSuccess.value = result.message || (result.created ? 'Supervision generated. The staff member can now open it in My supervision.' : 'A supervision already exists for this month. Its answers and status have been kept.')
+  await loadStaff()
+}
+
 onMounted(loadStaff)
 </script>
 
 <template>
   <div>
     <RouterLink to="/staff" class="mb-4 inline-flex items-center gap-2 text-sm font-extrabold text-brand-blue hover:text-brand-blue-dark"><ArrowLeft :size="17" /> Back to staff records</RouterLink>
-    <PageHeader title="Staff profile" description="Employment, compliance, supervision and development details in one place."><template #actions><button v-if="staff && auth.hasPermission('staff.manage')" class="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-extrabold text-white hover:bg-red-700" @click="deleteOpen = true"><Trash2 :size="17" /> Remove staff</button></template></PageHeader>
+    <PageHeader title="Staff profile" description="Employment, compliance, supervision and development details in one place."><template #actions><button v-if="staff && auth.isAdmin && auth.hasPermission('supervision.manage')" type="button" class="inline-flex items-center gap-2 rounded-xl bg-brand-blue px-4 py-2.5 text-sm font-extrabold text-white hover:bg-brand-blue-dark" @click="generateSupervisionOpen = true"><CalendarPlus :size="18" /> Generate supervision</button><button v-if="staff && auth.hasPermission('staff.manage')" class="inline-flex items-center gap-2 rounded-xl bg-red-600 px-4 py-2.5 text-sm font-extrabold text-white hover:bg-red-700" @click="deleteOpen = true"><Trash2 :size="17" /> Remove staff</button></template></PageHeader>
     <ErrorBanner :message="error" @dismiss="error = ''" />
+    <p v-if="supervisionSuccess" role="status" class="mb-5 flex items-start gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold leading-6 text-emerald-700"><CheckCircle2 :size="19" class="mt-0.5 shrink-0" />{{ supervisionSuccess }}</p>
     <LoadingState v-if="loading" />
     <div v-else-if="staff" class="space-y-5">
       <section class="card overflow-hidden"><div class="h-24 bg-gradient-to-r from-brand-blue via-brand-mint to-brand-orange" /><div class="flex flex-col gap-5 px-5 pb-6 sm:flex-row sm:items-end sm:px-7"><div class="-mt-12 grid h-24 w-24 shrink-0 place-items-center overflow-hidden rounded-3xl border-4 border-white bg-brand-navy text-2xl font-black text-white shadow-lg"><img v-if="staff.passport_file" :src="fileUrl(staff.passport_file)" :alt="staff.fullname" class="h-full w-full object-cover" /><span v-else>{{ initials }}</span></div><div class="min-w-0 flex-1 sm:pb-1"><div class="flex flex-wrap items-center gap-2"><h2 class="text-2xl font-black text-brand-navy">{{ staff.fullname }}</h2><StatusBadge :status="staff.status" /></div><p class="mt-1 font-extrabold text-brand-blue">{{ staff.staff_id }}</p></div><div class="flex flex-wrap gap-2"><span v-if="staff.user" class="rounded-full px-3 py-1.5 text-xs font-extrabold" :class="staff.user.is_active ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'">Portal {{ staff.user.is_active ? 'active' : 'suspended' }}</span><span v-else class="rounded-full bg-amber-50 px-3 py-1.5 text-xs font-extrabold text-amber-700">No portal login</span></div></div></section>
@@ -112,5 +122,6 @@ onMounted(loadStaff)
     </div>
     <ConfirmDeleteModal :open="deleteOpen" :busy="deleting" title="Remove staff record?" :item-name="staff?.fullname" warning="The staff profile, qualifications, schedules, uploaded documents and linked login access will be removed or disabled." @cancel="deleteOpen = false" @confirm="removeStaff" />
     <SupervisionAnswersDialog v-if="staff && auth.hasPermission('supervision.manage')" :schedule="selectedSupervision" :staff-id="staff.id" :staff-name="staff.fullname || ''" @close="selectedSupervision = null" />
+    <GenerateSupervisionDialog v-if="staff && auth.isAdmin && auth.hasPermission('supervision.manage')" :open="generateSupervisionOpen" :staff-id="staff.id" :staff-name="staff.fullname || ''" @close="generateSupervisionOpen = false" @generated="supervisionGenerated" />
   </div>
 </template>
